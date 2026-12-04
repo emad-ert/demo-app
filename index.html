@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ریاضی چهارم (نسخه تست آنلاین)</title>
+
+  <!-- تنظیمات PWA و آیکون -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./shared/auth-sync.js"></script>
+  <style>
+    body {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background: linear-gradient(160deg, #eff6ff, #f8fafc, #ecfeff);
+      min-height: 100dvh;
+    }
+  </style>
+</head>
+<body class="text-slate-900">
+  <div class="max-w-[480px] mx-auto min-h-[100dvh] p-4 flex flex-col gap-3.5">
+
+    <!-- صفحه ورود با کد ملی هش‌شده -->
+    <section id="view-login" class="hidden flex-1 flex flex-col justify-center gap-4">
+      <div class="text-center">
+        <div class="text-5xl mb-2">🧮</div>
+        <h1 class="text-2xl font-black">باشگاه ریاضی چهارم (تست)</h1>
+        <p class="text-xs font-bold text-slate-500 mt-1">کد ملی به صورت رمزی (Hash) ذخیره می‌شود و فقط برای حفظ امتیازت است</p>
+      </div>
+      <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-sm space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">کد ملی دانش‌آموز (۱۰ رقم):</label>
+          <input id="in-nid" type="tel" maxlength="10" dir="ltr" placeholder="0123456789"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-center text-lg font-black tracking-widest" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">نام و نام خانوادگی:</label>
+          <input id="in-name" type="text" maxlength="30" placeholder="مثلاً: امیرعلی رضایی"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-sm font-bold" />
+        </div>
+        <button id="btn-login" class="w-full py-3.5 rounded-2xl bg-blue-600 text-white font-black text-sm shadow-md">
+          ورود و همگام‌سازی 🚀
+        </button>
+        <div id="login-err" class="hidden text-xs font-bold text-rose-600 text-center"></div>
+      </div>
+    </section>
+
+    <!-- لابی اصلی -->
+    <section id="view-lobby" class="hidden flex-1 flex flex-col gap-3">
+      <header class="bg-white rounded-3xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="lbl-name" class="font-black text-base">دانش‌آموز</h2>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="lbl-league" class="px-2.5 py-0.5 rounded-xl bg-blue-100 text-blue-800 text-xs font-black">⚙️ لیگ آهنی</span>
+              <span id="lbl-sync" class="text-[11px] font-bold text-emerald-600">☁️ همگام</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-sm font-black">🪙 <span id="lbl-coins">۰</span></span>
+            <button id="btn-logout" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">خروج</button>
+          </div>
+        </div>
+        <button id="btn-leaderboard" class="w-full py-2.5 rounded-2xl bg-gradient-to-l from-blue-600 to-cyan-600 text-white text-xs font-black">
+          🏆 مشاهده جدول رتبه‌بندی زنده کلاس
+        </button>
+      </header>
+
+      <div class="grid grid-cols-2 gap-3 my-auto">
+        <a href="./mul-div.html" class="aspect-square rounded-3xl p-4 bg-blue-600 text-white flex flex-col items-center justify-center text-center gap-1.5 shadow-md">
+          <div class="text-5xl">🚀</div>
+          <div class="font-black text-base">ضرب و تقسیم</div>
+        </a>
+        <a href="./fractions.html" class="aspect-square rounded-3xl p-4 bg-emerald-600 text-white flex flex-col items-center justify-center text-center gap-1.5 shadow-md">
+          <div class="text-5xl">🍕</div>
+          <div class="font-black text-base">سرزمین کسرها</div>
+        </a>
+      </div>
+
+      <!-- دکمه نصب PWA (فقط در صورت نصب نبودن نمایش داده می‌شود) -->
+      <button id="btn-pwa-install" type="button" class="hidden w-full py-3 rounded-2xl bg-slate-900 text-white font-black text-xs shadow-lg">
+        📲 نصب نسخه تست روی گوشی (آفلاین)
+      </button>
+    </section>
+
+    <!-- مودال جدول رتبه‌بندی -->
+    <div id="modal-lb" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] max-h-[82dvh] bg-white rounded-3xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b pb-2">
+          <h3 class="font-black text-base">🏆 جدول رتبه‌بندی کلاس</h3>
+          <button id="btn-close-lb" class="px-2.5 py-1 rounded-xl bg-slate-100 font-black">✕</button>
+        </div>
+        <div id="lb-list" class="space-y-2 overflow-y-auto flex-1 text-sm"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const FA = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    const toFa = (v) => String(v).replace(/\d/g, (d) => FA[Number(d)]);
+    const LEAGUES = [
+      { name: 'لیگ آهنی', icon: '⚙️', min: 0 },
+      { name: 'لیگ برنزی', icon: '🥉', min: 250 },
+      { name: 'لیگ نقره‌ای', icon: '🥈', min: 650 },
+      { name: 'لیگ طلایی', icon: '🥇', min: 1300 },
+      { name: 'لیگ الماس', icon: '💎', min: 2400 },
+      { name: 'لیگ افسانه‌ای', icon: '👑', min: 4000 }
+    ];
+
+    function calcTotalXp(p) {
+      let t = p.xp || 0;
+      for (let l = 1; l < (p.level || 1); l++) t += 100 + (l - 1) * 50;
+      return t;
+    }
+    function getLeague(xp) {
+      let cur = LEAGUES[0];
+      for (const lg of LEAGUES) if (xp >= lg.min) cur = lg;
+      return cur;
+    }
+
+    function render() {
+      const hash = EduSync.getSavedHash();
+      const p = EduSync.loadLocalProfile();
+      if (!hash || !p) {
+        document.getElementById('view-login').classList.remove('hidden');
+        document.getElementById('view-lobby').classList.add('hidden');
+        return;
+      }
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-lobby').classList.remove('hidden');
+      document.getElementById('lbl-name').textContent = p.name;
+      document.getElementById('lbl-coins').textContent = toFa(p.coins || 0);
+      const lg = getLeague(calcTotalXp(p));
+      document.getElementById('lbl-league').textContent = `${lg.icon} ${lg.name}`;
+      EduSync.syncNow().then((ok) => {
+        document.getElementById('lbl-sync').textContent = ok ? '☁️ ذخیره آنلاین شد' : '📴 حالت آفلاین';
+      });
+    }
+
+    document.getElementById('btn-login').onclick = async () => {
+      const nid = document.getElementById('in-nid').value;
+      const name = document.getElementById('in-name').value.trim();
+      const err = document.getElementById('login-err');
+      err.classList.add('hidden');
+      try {
+        await EduSync.loginWithNationalId(nid, name);
+        render();
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('btn-logout').onclick = () => {
+      EduSync.logout();
+      render();
+    };
+
+    document.getElementById('btn-leaderboard').onclick = async () => {
+      document.getElementById('modal-lb').classList.remove('hidden');
+      const box = document.getElementById('lb-list');
+      box.innerHTML = '<div class="text-center text-slate-400 py-4">در حال دریافت...</div>';
+      try {
+        const rows = await EduSync.fetchLeaderboard();
+        if (!rows.length) { box.innerHTML = '<div class="text-center text-slate-400 py-4">هنوز کسی ثبت نشده!</div>'; return; }
+        box.innerHTML = rows.map((r, i) => {
+          const lg = getLeague(r.totalXp);
+          return `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="w-6 text-center font-black text-blue-700">${toFa(i + 1)}</span>
+              <span class="font-black">${r.name}</span>
+            </div>
+            <span class="text-xs font-extrabold text-slate-600">${lg.icon} ${toFa(r.totalXp)} XP</span>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '<div class="text-center text-rose-600 py-4">خطا در اتصال به سرور</div>';
+      }
+    };
+    document.getElementById('btn-close-lb').onclick = () => document.getElementById('modal-lb').classList.add('hidden');
+
+    // ثبت Service Worker و دکمه نصب PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('btn-pwa-install');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!isStandalone) {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.classList.remove('hidden');
+      });
+    }
+    installBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.classList.add('hidden');
+      deferredPrompt = null;
+    };
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "ریاضی چهارم (نسخه تست)",
+  "short_name": "تست ریاضی ۴",
+  "description": "نسخه آزمایشی اپلیکیشن ریاضی پایه چهارم",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eff6ff",
+  "theme_color": "#2563eb",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
