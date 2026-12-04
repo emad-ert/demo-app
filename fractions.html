@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سرزمین کسرها | ریاضی چهارم</title>
+
+  <!-- تنظیمات PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.png?v=3" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon.png?v=3" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- فونت فارسی وزیرمتن -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QRCode برای کارنامه آزمون رسمی -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea { user-select: text; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: linear-gradient(160deg, #ecfdf5 0%, #f0f9ff 50%, #fffbeb 100%);
+      color: #0f172a;
+      font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      transition: max-width 0.25s ease;
+    }
+    .app-shell.wide-mode {
+      max-width: 100%;
+    }
+
+    .card-panel {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .game-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .game-btn:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    /* نمایش استاندارد چپ‌به‌راست برای کسرها و معادلات */
+    .math-ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .frac-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      vertical-align: middle;
+      min-width: 1.7rem;
+    }
+    .frac-num {
+      padding: 0 0.25rem 0.12rem;
+      border-bottom: 2.5px solid currentColor;
+      width: 100%;
+      text-align: center;
+    }
+    .frac-den {
+      padding: 0.14rem 0.25rem 0;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* صفحه‌کلید کسری اختصاصی */
+    .num-key {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 3px 0 #cbd5e1;
+      border-radius: 14px;
+      height: 46px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease, background 0.1s ease;
+    }
+    .num-key:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+      background: #e0f2fe;
+    }
+    .submit-key {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+      border: 2px solid #047857;
+      box-shadow: 0 3px 0 #065f46;
+      color: #ffffff;
+      font-size: 0.95rem;
+    }
+    .del-key {
+      background: #fff1f2;
+      border: 2px solid #fecdd3;
+      box-shadow: 0 3px 0 #fda4af;
+      color: #be123c;
+    }
+
+    .slot-active {
+      border-color: #0284c7 !important;
+      background: #e0f2fe !important;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+    }
+
+    /* انیمیشن‌ها */
+    @keyframes floatSoft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .animate-float { animation: floatSoft 2.6s ease-in-out infinite; }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      45% { transform: translateX(7px); }
+      70% { transform: translateX(-5px); }
+      90% { transform: translateX(4px); }
+    }
+    .shake-hit { animation: shakeAnim 0.34s ease-in-out; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.22s ease-out; }
+
+    /* دوئل زمان‌دار روبه‌رو + افقی */
+    #duel-stage-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      gap: 0.5rem;
+    }
+    #duel-panel-p2 { order: 1; transform: rotate(180deg); }
+    #duel-center-bar { order: 2; }
+    #duel-panel-p1 { order: 3; transform: none; }
+
+    @media (orientation: landscape) and (min-width: 560px) {
+      #duel-stage-body { flex-direction: row; direction: ltr; align-items: stretch; }
+      #duel-panel-p1 { order: 1; transform: none; direction: rtl; }
+      #duel-center-bar { order: 2; width: 112px; flex-direction: column; justify-content: space-between; direction: rtl; }
+      #duel-panel-p2 { order: 3; transform: none; direction: rtl; }
+    }
+
+    #view-duel-play.force-landscape {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 100dvh;
+      height: 100dvw;
+      max-height: none;
+      transform: translate(-50%, -50%) rotate(90deg);
+      z-index: 40;
+      background: #ecfdf5;
+      padding: 0.5rem;
+    }
+    #view-duel-play.force-landscape #duel-stage-body { flex-direction: row; direction: ltr; align-items: stretch; }
+    #view-duel-play.force-landscape #duel-panel-p1 { order: 1; transform: none; direction: rtl; }
+    #view-duel-play.force-landscape #duel-center-bar { order: 2; width: 112px; flex-direction: column; justify-content: space-between; direction: rtl; }
+    #view-duel-play.force-landscape #duel-panel-p2 { order: 3; transform: none; direction: rtl; }
+  </style>
+</head>
+<body>
+
+  <div id="app" class="app-shell">
+    <!-- پیام شناور -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] hidden max-w-[92vw] px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-extrabold shadow-2xl text-center"></div>
+
+    <!-- =================================================================== -->
+    <!-- ۱. صفحه اصلی سرزمین کسرها (هدر + شبکه ۲×۲ چهار مود اصلی) -->
+    <!-- =================================================================== -->
+    <section id="view-home" class="hidden flex-1 flex flex-col justify-between p-3.5 gap-3 min-h-[100dvh]">
+      <!-- هدر پروفایل و لیگ جهانی -->
+      <header class="card-panel rounded-3xl p-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="top-avatar" class="w-12 h-12 rounded-2xl bg-emerald-50 border-2 border-emerald-400 flex items-center justify-center text-2xl shrink-0">👨‍🚀</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h2 id="top-name" class="font-black text-sm text-slate-900 truncate max-w-[115px]">دانش‌آموز</h2>
+                <span id="top-level" class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black">سطح ۱</span>
+                <span id="top-league" class="px-2 py-0.5 rounded-lg bg-blue-100 border border-blue-200 text-blue-800 text-[10px] font-black">⚙️ لیگ آهنی</span>
+              </div>
+              <div class="text-[11px] font-bold text-teal-700 mt-0.5">🍕 سرزمین کسرها • فصل دوم</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black">
+              🪙 <span id="top-coins">۰</span>
+            </div>
+            <button id="btn-mute" class="game-btn w-8 h-8 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center text-xs">🔊</button>
+            <a href="./index.html" class="game-btn px-2.5 h-8 rounded-xl bg-blue-600 text-white text-[11px] font-black flex items-center gap-1">
+              <span>🏠</span><span>لابی</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- بنر معرفی کوتاه -->
+      <div class="rounded-3xl p-3.5 bg-gradient-to-l from-teal-600 via-emerald-600 to-cyan-600 text-white shadow-lg flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-base font-black">آشپزخانه و کارگاه کسرها 👨‍🍳</h1>
+          <p class="text-[11px] font-semibold text-emerald-50 mt-0.5 leading-relaxed">
+            پیتزا 🍕، کیک 🎂، شکلات 🍫، هندوانه 🍉، باقلوا 🥮 و محور اعداد!
+          </p>
+        </div>
+        <div class="text-4xl animate-float shrink-0">🍽️</div>
+      </div>
+
+      <!-- شبکه ۲×۲ چهار مود اصلی -->
+      <div class="grid grid-cols-2 gap-3 my-auto">
+
+        <!-- مود ۱: بازی داستانی -->
+        <button id="card-story" type="button" class="game-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-[0_6px_0_#0f766e] flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="text-5xl animate-float">🍕</div>
+          <div class="font-black text-base leading-tight">بازی داستانی</div>
+          <div class="text-[11px] font-bold text-emerald-100">۷ ایستگاه غذایی و محور</div>
+          <span id="home-story-pill" class="px-2.5 py-0.5 rounded-full bg-black/25 text-[10px] font-black">۰ از ۷ فتح شده</span>
+        </button>
+
+        <!-- مود ۲: تمرین بی‌نهایت -->
+        <button id="card-infinite" type="button" class="game-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-[0_6px_0_#1d4ed8] flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="text-5xl">♾️</div>
+          <div class="font-black text-base leading-tight">تمرین بی‌نهایت</div>
+          <div class="text-[11px] font-bold text-sky-100">تمام مباحث فصل دوم</div>
+          <span class="px-2.5 py-0.5 rounded-full bg-black/25 text-[10px] font-black">انتخاب مبحث آزاد 🎯</span>
+        </button>
+
+        <!-- مود ۳: دوئل زمان‌دار -->
+        <button id="card-duel" type="button" class="game-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-purple-500 to-fuchsia-700 text-white shadow-[0_6px_0_#7e22ce] flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="text-5xl">⚔️</div>
+          <div class="font-black text-base leading-tight">دوئل زمان‌دار</div>
+          <div class="text-[11px] font-bold text-purple-100">مسابقه سرعتی ۶۰ ثانیه</div>
+          <span class="px-2.5 py-0.5 rounded-full bg-black/25 text-[10px] font-black">روبه‌رو یا افقی 🔄</span>
+        </button>
+
+        <!-- مود ۴: آزمون رسمی -->
+        <button id="card-exam" type="button" class="game-btn relative aspect-square rounded-3xl p-3.5 bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-[0_6px_0_#c2410c] flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="text-5xl">📝</div>
+          <div class="font-black text-base leading-tight">آزمون رسمی</div>
+          <div class="text-[11px] font-extrabold text-slate-900/85">کارنامه + ارسال در ایتا</div>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-950/15 text-[10px] font-black">۱۲ سوال جامع 📲</span>
+        </button>
+
+      </div>
+
+      <div class="text-center text-xs font-extrabold text-slate-500 pb-1">
+        👨‍🏫 آموزگار: عماد تقی پور • مدرسه آزادگان
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۲. نقشه ۷ مرحله‌ای بازی داستانی -->
+    <!-- =================================================================== -->
+    <section id="view-story-map" class="hidden flex-1 flex flex-col p-4 gap-3">
+      <div class="flex items-center justify-between">
+        <button id="btn-back-map" class="game-btn px-3 py-2 rounded-xl bg-white border-2 border-slate-200 text-xs font-black text-slate-700">➜ بازگشت</button>
+        <h2 class="text-base font-black text-teal-800">نقشه آشپزخانه کسرها 🍽️</h2>
+        <span class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-xl" id="map-done-badge">۰/۷</span>
+      </div>
+
+      <div class="rounded-2xl p-2.5 bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 text-center">
+        👨‍🍳 با فتح هر ۷ مرحله، آواتار ویژه <b>«سرآشپز کسرها»</b> رایگان برایت باز می‌شود!
+      </div>
+
+      <div id="story-list" class="flex flex-col gap-2.5 flex-1 overflow-y-auto pb-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۳. منوی انتخاب مبحث تمرین بی‌نهایت -->
+    <!-- =================================================================== -->
+    <section id="view-inf-menu" class="hidden flex-1 flex flex-col p-4 gap-3">
+      <div class="flex items-center justify-between">
+        <button id="btn-back-inf-menu" class="game-btn px-3 py-2 rounded-xl bg-white border-2 border-slate-200 text-xs font-black text-slate-700">➜ بازگشت</button>
+        <h2 class="text-base font-black text-blue-800">تمرین بی‌نهایت ♾️</h2>
+        <span class="w-12"></span>
+      </div>
+
+      <p class="text-xs font-bold text-slate-600 text-center bg-white/80 rounded-2xl p-3 border border-slate-200">
+        هر مبحثی از فصل دوم را که دوست داری انتخاب کن و تا هر چقدر خواستی سوال حل کن، سکه و XP بگیر!
+      </p>
+
+      <div id="inf-topics-list" class="flex flex-col gap-2.5 overflow-y-auto pb-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۴. صحنه بازی (داستانی + تمرین بی‌نهایت) -->
+    <!-- =================================================================== -->
+    <section id="view-play" class="hidden flex-1 flex flex-col justify-between p-3 gap-2.5 min-h-[100dvh]">
+      <!-- HUD بالا -->
+      <div class="card-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+        <button id="btn-quit-play" class="game-btn px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-black text-slate-700">✕ خروج</button>
+        <div class="text-center min-w-0">
+          <div id="play-title" class="text-xs font-black text-teal-800 truncate">مرحله ۱</div>
+          <div id="play-progress-txt" class="text-[11px] font-bold text-slate-500">سوال ۱ از ۶</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="play-hearts" class="text-xs font-black bg-rose-50 border border-rose-200 px-2 py-1 rounded-xl">❤️❤️❤️</span>
+          <span class="text-xs font-black bg-amber-50 border border-amber-300 text-amber-800 px-2 py-1 rounded-xl">🪙 <span id="play-coins">۰</span></span>
+        </div>
+      </div>
+
+      <!-- نوار پیشرفت -->
+      <div id="play-progress-wrap" class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+        <div id="play-progress-bar" class="h-full bg-gradient-to-l from-emerald-500 to-cyan-500 transition-all duration-300" style="width: 15%;"></div>
+      </div>
+
+      <!-- کارت اصلی سوال و تصویر غذا / محور اعداد -->
+      <div id="play-card" class="card-panel rounded-3xl p-4 flex-1 flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <span id="play-customer-badge" class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black">
+            🍕 سفارش آشپزخانه
+          </span>
+          <button id="btn-play-hint" class="hidden game-btn px-2.5 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black">
+            💡 راهنما
+          </button>
+        </div>
+
+        <div id="play-prompt" class="text-center text-sm sm:text-base font-black text-slate-900 leading-relaxed"></div>
+
+        <!-- ناحیه نمایش گرافیکی (پیتزا، کیک، شکلات، هندوانه، باقلوا، وافل، محور اعداد یا معادله) -->
+        <div id="play-visual" class="flex flex-col items-center justify-center my-auto min-h-[155px] gap-2"></div>
+
+        <!-- کادر راهنما یا بازخورد -->
+        <div id="play-feedback" class="hidden rounded-2xl p-2.5 text-center text-xs font-black"></div>
+      </div>
+
+      <!-- ناحیه پاسخ‌دهی پویا (دکمه‌های گزینه‌ای / لمس شکل + ثبت / صفحه‌کلید کسری) -->
+      <div id="play-controls" class="pb-1"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۵. صفحه پایان مرحله داستانی -->
+    <!-- =================================================================== -->
+    <section id="view-result" class="hidden flex-1 flex flex-col justify-between p-5 gap-4">
+      <div class="text-center mt-4">
+        <div id="res-emoji" class="text-6xl animate-float mb-2">🏆</div>
+        <h2 id="res-title" class="text-2xl font-black text-slate-900">آفرین سرآشپز!</h2>
+        <p id="res-sub" class="text-sm font-bold text-slate-600 mt-1"></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="card-panel rounded-2xl p-3">
+          <div class="text-[11px] font-bold text-slate-500">دقت پاسخ</div>
+          <div id="res-acc" class="text-xl font-black text-emerald-600 mt-1">۱۰۰٪</div>
+        </div>
+        <div class="card-panel rounded-2xl p-3">
+          <div class="text-[11px] font-bold text-slate-500">سکه</div>
+          <div id="res-coins" class="text-xl font-black text-amber-600 mt-1">+۲۰ 🪙</div>
+        </div>
+        <div class="card-panel rounded-2xl p-3">
+          <div class="text-[11px] font-bold text-slate-500">تجربه XP</div>
+          <div id="res-xp" class="text-xl font-black text-blue-600 mt-1">+۴۰</div>
+        </div>
+      </div>
+
+      <div id="res-unlock-banner" class="hidden rounded-2xl p-3.5 bg-gradient-to-l from-amber-100 to-emerald-100 border-2 border-emerald-400 text-center">
+        <div class="text-sm font-black text-emerald-900">🎉 آواتار «سرآشپز کسرها 👨‍🍳» آزاد شد!</div>
+        <div class="text-xs font-bold text-emerald-800 mt-0.5">می‌تونی از فروشگاه آواتار در لابی انتخابش کنی!</div>
+      </div>
+
+      <div class="space-y-2.5 mt-auto pb-2">
+        <button id="btn-res-next" class="hidden game-btn w-full py-3.5 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white font-black text-base shadow-[0_4px_0_#0f766e]">
+          مرحله بعد ➡️
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-res-retry" class="game-btn py-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-800 font-black text-xs">تکرار مرحله 🔄</button>
+          <button id="btn-res-map" class="game-btn py-3 rounded-2xl bg-blue-600 text-white font-black text-xs">نقشه مراحل 🗺️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۶. دوئل دو نفره زمان‌دار (تنظیمات + بازی ۶۰/۹۰ ثانیه + برنده) -->
+    <!-- =================================================================== -->
+    <section id="view-duel-setup" class="hidden flex-1 flex flex-col justify-between p-4 gap-4">
+      <div class="flex items-center justify-between">
+        <button id="btn-back-duel-setup" class="game-btn px-3 py-2 rounded-xl bg-white border-2 border-slate-200 text-xs font-black text-slate-700">➜ بازگشت</button>
+        <h2 class="text-base font-black text-purple-800">دوئل زمان‌دار کسرها ⚔️</h2>
+        <span class="w-12"></span>
+      </div>
+
+      <div class="card-panel rounded-3xl p-4 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-blue-700 mb-1.5">بازیکن ۱ (آبی):</label>
+            <input id="duel-p1-name" type="text" value="بازیکن ۱" maxlength="14" class="w-full px-3 py-2.5 rounded-xl bg-blue-50 border-2 border-blue-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-rose-700 mb-1.5">بازیکن ۲ (قرمز):</label>
+            <input id="duel-p2-name" type="text" value="بازیکن ۲" maxlength="14" class="w-full px-3 py-2.5 rounded-xl bg-rose-50 border-2 border-rose-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-rose-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-extrabold text-slate-700 mb-2">⏱️ مدت زمان مسابقه:</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-sec="60" class="duel-sec-btn game-btn py-2.5 rounded-xl border-2 border-purple-500 bg-purple-100 text-purple-900 text-xs font-black">۶۰ ثانیه (سریع ⚡)</button>
+            <button data-sec="90" class="duel-sec-btn game-btn py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold">۹۰ ثانیه (نفس‌گیر 🔥)</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-purple-50 border border-purple-200 p-3 text-xs font-bold text-purple-900 leading-relaxed">
+          ⚡ هر بازیکن سوال مستقل خودش را دارد! در زمان محدود هر کس <b>تعداد سوال بیشتری</b> درست جواب بدهد برنده است. همه سوالات شکل‌محور و ذهنی هستند (بدون نیاز به کاغذ).
+        </div>
+      </div>
+
+      <button id="btn-start-duel" class="game-btn w-full py-4 rounded-2xl bg-gradient-to-l from-purple-600 to-fuchsia-600 text-white font-black text-base shadow-[0_5px_0_#6b21a8]">
+        شروع دوئل زمان‌دار ⏱️⚔️
+      </button>
+    </section>
+
+    <section id="view-duel-play" class="hidden flex-1 flex flex-col p-2 gap-2 h-[100dvh] max-h-[100dvh] overflow-hidden">
+      <div id="duel-stage-body">
+        <!-- بازیکن ۲ (قرمز - بالا و ۱۸۰ درجه چرخیده در حالت عمودی) -->
+        <div id="duel-panel-p2" class="flex-1 card-panel rounded-3xl p-2.5 border-rose-300 bg-rose-50/90 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-rose-800" id="duel-label-p2">بازیکن ۲</span>
+            <span class="px-2.5 py-0.5 rounded-xl bg-rose-600 text-white text-xs font-black">امتیاز: <span id="duel-score-p2">۰</span></span>
+          </div>
+          <div id="duel-q-p2" class="my-auto flex flex-col items-center justify-center gap-1 py-1"></div>
+          <div id="duel-opts-p2" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+
+        <!-- نوار میانی: تایمر زنده + دکمه چرخش افقی -->
+        <div id="duel-center-bar" class="card-panel rounded-2xl p-2 flex items-center justify-between gap-2 shrink-0 bg-slate-900 text-white border-slate-700">
+          <button id="btn-quit-duel" class="game-btn px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">✕</button>
+          <div class="text-center">
+            <div class="text-[10px] font-bold text-slate-400">زمان باقی‌مانده</div>
+            <div id="duel-timer-txt" class="text-lg font-black text-amber-400">۶۰ ث</div>
+          </div>
+          <button id="btn-duel-rotate" class="game-btn px-2.5 py-1.5 rounded-xl bg-purple-600 text-white text-[11px] font-black whitespace-nowrap">🔄 افقی</button>
+        </div>
+
+        <!-- بازیکن ۱ (آبی - پایین) -->
+        <div id="duel-panel-p1" class="flex-1 card-panel rounded-3xl p-2.5 border-blue-300 bg-blue-50/90 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-blue-800" id="duel-label-p1">بازیکن ۱</span>
+            <span class="px-2.5 py-0.5 rounded-xl bg-blue-600 text-white text-xs font-black">امتیاز: <span id="duel-score-p1">۰</span></span>
+          </div>
+          <div id="duel-q-p1" class="my-auto flex flex-col items-center justify-center gap-1 py-1"></div>
+          <div id="duel-opts-p1" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-duel-winner" class="hidden flex-1 flex flex-col justify-center items-center p-5 text-center gap-5">
+      <div class="text-7xl animate-float">👑</div>
+      <div>
+        <div class="text-sm font-extrabold text-purple-700 mb-1">پایان زمان دوئل!</div>
+        <h2 id="duel-winner-title" class="text-2xl font-black text-slate-900">بازیکن ۱ برنده شد!</h2>
+        <p id="duel-winner-score" class="text-sm font-bold text-slate-600 mt-2"></p>
+      </div>
+      <div class="flex gap-3 w-full max-w-sm">
+        <button id="btn-duel-rematch" class="game-btn flex-1 py-3.5 rounded-2xl bg-purple-600 text-white font-black text-sm">⚔️ مسابقه دوباره</button>
+        <button id="btn-duel-home" class="game-btn flex-1 py-3.5 rounded-2xl bg-white border-2 border-slate-200 text-slate-800 font-black text-sm">🏠 منوی کسرها</button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ۷. آزمون رسمی فصل کسرها (تذکر کاغذ و مداد + آزمون + کارنامه ایتا/MG4) -->
+    <!-- =================================================================== -->
+    <section id="view-exam-intro" class="hidden flex-1 flex flex-col justify-between p-5 gap-4">
+      <div class="flex items-center justify-between">
+        <button id="btn-back-exam-intro" class="game-btn px-3 py-2 rounded-xl bg-white border-2 border-slate-200 text-xs font-black text-slate-700">➜ بازگشت</button>
+        <h2 class="text-base font-black text-slate-800">آزمون رسمی فصل کسرها 📝</h2>
+        <span class="w-12"></span>
+      </div>
+
+      <div class="card-panel rounded-3xl p-5 space-y-4 my-auto">
+        <div class="text-center">
+          <div class="text-5xl mb-2">✏️📄</div>
+          <h3 class="text-lg font-black text-slate-900">آماده‌سازی قبل از آزمون</h3>
+        </div>
+
+        <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-xs font-bold text-amber-950 leading-7">
+          📌 <b>نکته مهم:</b> برای حل بعضی از سوالات این آزمون (مثل <b>جمع و تفریق با مخرج نامساوی</b> یا <b>مقایسه کسرها</b>) ممکن است نیاز باشد روی کاغذ محاسبه کنی.<br />
+          لطفاً قبل از زدن دکمه شروع، یک <b>برگه چرک‌نویس و مداد</b> کنارت بگذار!
+        </div>
+
+        <ul class="text-xs font-bold text-slate-600 space-y-1.5 pr-1">
+          <li>• تعداد سوالات: <b>۱۲ سوال جامع</b> از کل فصل دوم</li>
+          <li>• خروجی پایان آزمون: <b>کارنامه کامل + QR Code + دکمه ارسال در ایتا</b></li>
+          <li>• نام دانش‌آموز: <b id="exam-intro-name" class="text-blue-700"></b></li>
+        </ul>
+      </div>
+
+      <button id="btn-begin-exam" class="game-btn w-full py-4 rounded-2xl bg-blue-600 text-white font-black text-base shadow-[0_5px_0_#1e40af]">
+        کاغذ کنارمه، شروع آزمون ✓
+      </button>
+    </section>
+
+    <section id="view-exam" class="hidden flex-1 flex flex-col justify-between bg-slate-100 p-4 gap-3 min-h-[100dvh]">
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between">
+        <button id="btn-quit-exam" class="game-btn px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700">✕ انصراف</button>
+        <div class="text-center">
+          <div class="text-xs font-black text-slate-800">آزمون رسمی فصل کسرها</div>
+          <div id="exam-prog-label" class="text-xs font-bold text-blue-600">سوال ۱ از ۱۲</div>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold">
+          ⏱️ <span id="exam-timer">۰۰:۰۰</span>
+        </div>
+      </div>
+
+      <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+        <div id="exam-prog-bar" class="h-full bg-blue-600 transition-all duration-300" style="width: 8%;"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex-1 flex flex-col justify-between gap-3">
+        <div id="exam-prompt" class="text-center text-sm font-black text-slate-900"></div>
+        <div id="exam-visual" class="flex flex-col items-center justify-center my-auto min-h-[140px]"></div>
+      </div>
+
+      <div id="exam-controls" class="pb-1"></div>
+    </section>
+
+    <section id="view-exam-report" class="hidden flex-1 flex flex-col bg-slate-100 p-4 gap-3.5 min-h-[100dvh]">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 text-center">
+        <div class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold mb-2">
+          کارنامه رسمی فصل دوم (کسرها)
+        </div>
+        <h2 id="rep-title" class="text-xl font-black text-slate-900">کارنامه دانش‌آموز</h2>
+        <div id="rep-datetime" class="text-xs font-bold text-slate-500 mt-1" dir="ltr"></div>
+        <div class="grid grid-cols-3 gap-2 mt-4">
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[11px] font-bold text-emerald-700">نمره از ۲۰</div>
+            <div id="rep-score" class="text-2xl font-black text-emerald-700 mt-0.5">۲۰</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200">
+            <div class="text-[11px] font-bold text-blue-700">درصد دقت</div>
+            <div id="rep-pct" class="text-2xl font-black text-blue-700 mt-0.5">۱۰۰٪</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] font-bold text-amber-700">زمان کل</div>
+            <div id="rep-time" class="text-xl font-black text-amber-700 mt-1">۴۵ ث</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200">
+        <div class="text-xs font-extrabold text-slate-700 mb-2">📌 خلاصه اشتباهات:</div>
+        <div id="rep-wrongs" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 border-2 border-blue-200 text-center space-y-3">
+        <div class="text-xs font-black text-blue-800">📲 ارسال کارنامه به معلم (ایتا / QR / کپی کد)</div>
+        <div class="flex justify-center">
+          <div id="rep-qrcode" class="p-2 bg-white rounded-2xl border border-slate-200 inline-block"></div>
+        </div>
+        <textarea id="rep-code" readonly rows="2" dir="ltr" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-800 font-mono text-[11px] break-all"></textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-share-eitaa" class="game-btn py-3.5 rounded-xl bg-emerald-600 text-white font-black text-xs shadow-md">
+            📤 ارسال در ایتا / پیام‌رسان
+          </button>
+          <button id="btn-copy-code" class="game-btn py-3.5 rounded-xl bg-blue-600 text-white font-black text-xs shadow-md">
+            📋 کپی کد کارنامه
+          </button>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pb-3 mt-auto">
+        <button id="btn-exam-retake" class="game-btn flex-1 py-3.5 rounded-2xl bg-white border border-slate-300 text-slate-800 font-bold text-sm">🔄 آزمون مجدد</button>
+        <button id="btn-exam-home" class="game-btn flex-1 py-3.5 rounded-2xl bg-slate-900 text-white font-black text-sm">🏠 منوی کسرها</button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         ۱. ابزارهای پایه، اعداد فارسی، پروفایل مشترک و لیگ‌های جهانی
+         ===================================================================== */
+      const STORAGE_KEY = 'gmc_v4_student_profile';
+      const FA = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+      const AVATAR_MAP = {
+        astronaut: '👨‍🚀', hero: '🦸‍♂️', robot: '🤖', lion: '🦁', dragon: '🐉',
+        ninja: '🥷', wizard: '🧙‍♂️', cyber_king: '👑', fraction_chef: '👨‍🍳',
+        geo_architect: '👷‍♂️', grand_champion: '🏆'
+      };
+      const LEAGUES = [
+        { name: 'لیگ آهنی', icon: '⚙️', minXp: 0 },
+        { name: 'لیگ برنزی', icon: '🥉', minXp: 250 },
+        { name: 'لیگ نقره‌ای', icon: '🥈', minXp: 650 },
+        { name: 'لیگ طلایی', icon: '🥇', minXp: 1300 },
+        { name: 'لیگ الماس', icon: '💎', minXp: 2400 },
+        { name: 'لیگ افسانه‌ای', icon: '👑', minXp: 4000 }
+      ];
+
+      const toFa = (v) => String(v).replace(/\d/g, (d) => FA[Number(d)]);
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      const pick = (arr) => arr[rand(0, arr.length - 1)];
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+      function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+      function nowDateTimeStr() {
+        const now = new Date();
+        try {
+          const d = new Intl.DateTimeFormat('fa-IR-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+          const t = new Intl.DateTimeFormat('fa-IR-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+          return `${d} - ${t}`;
+        } catch (e) {
+          const pad = (n) => String(n).padStart(2, '0');
+          return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg, dur = 2200) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), dur);
+      }
+
+      /* صداهای سبک Web Audio */
+      const SFX = {
+        ctx: null,
+        muted: false,
+        tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+          if (this.muted) return;
+          try {
+            if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(now); osc.stop(now + dur);
+          } catch (e) {}
+        },
+        click() { this.tone(540, 0.04, 'triangle', 0.07); },
+        ok() { this.tone(660, 0.09, 'sine', 0.12, 0); this.tone(990, 0.14, 'sine', 0.12, 0.07); },
+        bad() { this.tone(220, 0.16, 'sawtooth', 0.11, 0); this.tone(160, 0.18, 'sawtooth', 0.09, 0.09); },
+        win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.13, i * 0.09)); }
+      };
+
+      /* پروفایل مشترک با لابی و بازی ضرب */
+      let profile = {
+        name: 'دانش‌آموز', xp: 0, level: 1, coins: 20, muted: false,
+        completedStages: [], completedFractionStages: [],
+        ownedAvatars: ['astronaut'], equippedAvatar: 'astronaut', mastery: {}
+      };
+
+      function loadProfile() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) profile = Object.assign(profile, JSON.parse(raw));
+          if (!Array.isArray(profile.completedFractionStages)) profile.completedFractionStages = [];
+          if (!Array.isArray(profile.ownedAvatars)) profile.ownedAvatars = ['astronaut'];
+        } catch (e) {}
+        SFX.muted = !!profile.muted;
+      }
+
+      function saveProfile() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (e) {}
+      }
+
+      function addRewards(coins, xp) {
+        profile.coins = (profile.coins || 0) + coins;
+        profile.xp = (profile.xp || 0) + xp;
+        while (profile.xp >= 100 + ((profile.level || 1) - 1) * 50) {
+          profile.xp -= 100 + ((profile.level || 1) - 1) * 50;
+          profile.level = (profile.level || 1) + 1;
+        }
+        saveProfile();
+      }
+
+      function getCurrentLeague() {
+        let total = profile.xp || 0;
+        for (let l = 1; l < (profile.level || 1); l++) total += 100 + (l - 1) * 50;
+        let cur = LEAGUES[0];
+        for (const lg of LEAGUES) { if (total >= lg.minXp) cur = lg; }
+        return cur;
+      }
+
+      /* پروتکل رمزنگاری MG4 (کاملاً سازگار با پنل معلم) */
+      function encodeOfficialReport(payload) {
+        const plainBytes = new TextEncoder().encode(JSON.stringify(payload));
+        const keyBytes = new TextEncoder().encode('EMAD_MATH4_KEY_2026');
+        const xored = new Uint8Array(plainBytes.length);
+        for (let i = 0; i < plainBytes.length; i++) xored[i] = plainBytes[i] ^ keyBytes[i % keyBytes.length];
+        let bin = '';
+        for (let i = 0; i < xored.length; i++) bin += String.fromCharCode(xored[i]);
+        const b64url = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        let chk = 0x5A3C;
+        for (let i = 0; i < b64url.length; i++) chk = ((chk * 31) + b64url.charCodeAt(i)) & 0xFFFF;
+        return `MG4-${chk.toString(16).toUpperCase().padStart(4, '0')}-${b64url}`;
+      }
+
+      /* =====================================================================
+         ۲. توابع نمایش کسر، غذاهای متنوع SVG و محور اعداد SVG
+         ===================================================================== */
+      function fracHtml(n, d, sizeCls = 'text-xl font-black') {
+        return `<span class="frac-box ${sizeCls}"><span class="frac-num">${toFa(n)}</span><span class="frac-den">${toFa(d)}</span></span>`;
+      }
+      function mixedHtml(w, n, d, sizeCls = 'text-xl font-black') {
+        if (!w) return fracHtml(n, d, sizeCls);
+        return `<span class="math-ltr"><span class="${sizeCls} text-2xl">${toFa(w)}</span>${fracHtml(n, d, sizeCls)}</span>`;
+      }
+
+      const FOODS = [
+        { id: 'pizza', name: 'پیتزا', emoji: '🍕', shape: 'circle', fill: '#f59e0b', rim: '#d97706', dot: '#dc2626', empty: '#fef3c7' },
+        { id: 'cake', name: 'کیک توت‌فرنگی', emoji: '🎂', shape: 'circle', fill: '#f472b6', rim: '#db2777', dot: '#be123c', empty: '#fce7f3' },
+        { id: 'watermelon', name: 'هندوانه', emoji: '🍉', shape: 'circle', fill: '#ef4444', rim: '#16a34a', dot: '#1e293b', empty: '#dcfce7' },
+        { id: 'chocolate', name: 'تخته شکلات', emoji: '🍫', shape: 'bar', fill: '#78350f', rim: '#451a03', dot: '#92400e', empty: '#f1f5f9' },
+        { id: 'baklava', name: 'سینی باقلوا', emoji: '🥮', shape: 'bar', fill: '#eab308', rim: '#a16207', dot: '#16a34a', empty: '#fef9c3' },
+        { id: 'waffle', name: 'وافل عسلی', emoji: '🧇', shape: 'bar', fill: '#fb923c', rim: '#c2410c', dot: '#fde047', empty: '#ffedd5' }
+      ];
+
+      function renderCircularFoodSVG(den, filled, food, size = 112, interactive = false, trayIdx = 0) {
+        const cx = 60, cy = 60, r = 52;
+        let slices = '';
+        for (let i = 0; i < den; i++) {
+          const a1 = (i * 2 * Math.PI) / den - Math.PI / 2;
+          const a2 = ((i + 1) * 2 * Math.PI) / den - Math.PI / 2;
+          const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+          const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+          const large = (a2 - a1) > Math.PI ? 1 : 0;
+          const isOn = Array.isArray(filled) ? filled.includes(i) : i < filled;
+          const midA = (a1 + a2) / 2;
+          const dx = cx + r * 0.56 * Math.cos(midA), dy = cy + r * 0.56 * Math.sin(midA);
+          const path = den === 1
+            ? `<circle cx="${cx}" cy="${cy}" r="${r}" />`
+            : `<path d="M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" />`;
+          slices += `
+            <g class="${interactive ? 'food-slice cursor-pointer' : ''}" data-tray="${trayIdx}" data-slice="${i}">
+              ${path.replace('/>', `fill="${isOn ? food.fill : food.empty}" stroke="${food.rim}" stroke-width="2.5" />`)}
+              ${isOn ? `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${den >= 8 ? 3.5 : 4.5}" fill="${food.dot}" opacity="0.85" />` : ''}
+            </g>`;
+        }
+        return `<svg viewBox="0 0 120 120" style="width:${size}px;height:${size}px" class="drop-shadow-sm">${slices}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${food.rim}" stroke-width="4" /></svg>`;
+      }
+
+      function renderBarFoodSVG(den, filled, food, width = 220, height = 56, interactive = false, trayIdx = 0) {
+        const pad = 4, innerW = width - pad * 2, cellW = innerW / den;
+        let rects = '';
+        for (let i = 0; i < den; i++) {
+          const isOn = Array.isArray(filled) ? filled.includes(i) : i < filled;
+          const x = pad + i * cellW;
+          rects += `
+            <g class="${interactive ? 'food-slice cursor-pointer' : ''}" data-tray="${trayIdx}" data-slice="${i}">
+              <rect x="${x.toFixed(1)}" y="${pad}" width="${cellW.toFixed(1)}" height="${height - pad * 2}" rx="4"
+                fill="${isOn ? food.fill : food.empty}" stroke="${food.rim}" stroke-width="2.5" />
+              ${isOn ? `<circle cx="${(x + cellW / 2).toFixed(1)}" cy="${(height / 2).toFixed(1)}" r="4" fill="${food.dot}" opacity="0.7" />` : ''}
+            </g>`;
+        }
+        return `<svg viewBox="0 0 ${width} ${height}" style="width:${width}px;height:${height}px" class="max-w-full drop-shadow-sm">${rects}</svg>`;
+      }
+
+      function renderFoodUnit(den, filled, food, size = 104, interactive = false, trayIdx = 0) {
+        return food.shape === 'circle'
+          ? renderCircularFoodSVG(den, filled, food, size, interactive, trayIdx)
+          : renderBarFoodSVG(den, filled, food, Math.round(size * 1.9), Math.round(size * 0.5), interactive, trayIdx);
+      }
+
+      /* محور اعداد SVG (هم نمایشی و هم لمسی) */
+      function renderNumberLineSVG(maxWhole, den, targetStep = null, interactive = false, selectedStep = null) {
+        const W = 320, H = 78, left = 22, right = 298, y = 40;
+        const totalSteps = maxWhole * den;
+        const stepW = (right - left) / totalSteps;
+        let ticks = `<line x1="${left}" y1="${y}" x2="${right + 10}" y2="${y}" stroke="#334155" stroke-width="3" stroke-linecap="round" />`;
+        ticks += `<polygon points="${right + 14},${y} ${right + 4},${y - 5} ${right + 4},${y + 5}" fill="#334155" />`;
+
+        for (let s = 0; s <= totalSteps; s++) {
+          const x = left + s * stepW;
+          const isWhole = s % den === 0;
+          const th = isWhole ? 13 : 7;
+          ticks += `<line x1="${x.toFixed(1)}" y1="${y - th}" x2="${x.toFixed(1)}" y2="${y + th}" stroke="${isWhole ? '#0f172a' : '#64748b'}" stroke-width="${isWhole ? 3 : 2}" />`;
+          if (isWhole) {
+            ticks += `<text x="${x.toFixed(1)}" y="${y + 30}" text-anchor="middle" font-size="14" font-weight="900" fill="#0f172a">${toFa(s / den)}</text>`;
+          }
+          if (interactive && s > 0) {
+            const isSel = selectedStep === s;
+            ticks += `<circle class="nl-point cursor-pointer" data-step="${s}" cx="${x.toFixed(1)}" cy="${y}" r="${isSel ? 9 : 11}" fill="${isSel ? '#059669' : 'rgba(14,165,233,0.18)'}" stroke="${isSel ? '#064e3b' : '#0284c7'}" stroke-width="${isSel ? 3 : 1.5}" />`;
+          }
+          if (!interactive && targetStep === s) {
+            ticks += `<circle cx="${x.toFixed(1)}" cy="${y}" r="8" fill="#e11d48" stroke="#ffffff" stroke-width="2.5" />`;
+            ticks += `<text x="${x.toFixed(1)}" y="${y - 16}" text-anchor="middle" font-size="13" font-weight="900" fill="#e11d48">▼</text>`;
+          }
+        }
+        return `<svg viewBox="0 0 ${W} ${H}" class="w-full max-w-[330px] h-auto" dir="ltr">${ticks}</svg>`;
+      }
+
+      /* =====================================================================
+         ۳. موتور تولید سوالات استاندارد فصل دوم ریاضی چهارم
+         ===================================================================== */
+      function buildUniqueFracChoices(correctN, correctD, allowMixed = false, whole = 0) {
+        const keyOf = (w, n, d) => `${w}_${n}_${d}`;
+        const list = [{ w: whole, n: correctN, d: correctD, correct: true }];
+        const seen = new Set([keyOf(whole, correctN, correctD)]);
+        let guard = 0;
+        while (list.length < 4 && guard < 80) {
+          guard++;
+          let w = whole, n = correctN, d = correctD;
+          const r = rand(1, 3);
+          if (allowMixed && whole > 0 && r === 1) {
+            w = Math.max(1, whole + pick([-1, 1]));
+          } else if (r === 2) {
+            n = Math.max(1, correctN + pick([-2, -1, 1, 2]));
+            if (allowMixed && n >= d) n = Math.max(1, d - 1);
+          } else {
+            d = Math.max(2, correctD + pick([-2, -1, 1, 2]));
+            if (n >= d && !allowMixed) n = Math.max(1, d - 1);
+          }
+          const k = keyOf(w, n, d);
+          if (!seen.has(k) && n > 0 && d > 1) {
+            seen.add(k);
+            list.push({ w, n, d, correct: false });
+          }
+        }
+        return shuffle(list);
+      }
+
+      /* تولید سوال بر اساس نوع */
+      function genQuestion(kind) {
+        const food = pick(FOODS);
+
+        // ۱. مفهوم کسر با شکل (لمسی یا تشخیصی)
+        if (kind === 'shape_tap') {
+          const den = pick([3, 4, 5, 6, 8]);
+          const num = rand(1, den - 1);
+          return {
+            kind, type: 'tap_food', food, trays: 1, den, targetTotal: num,
+            badge: `${food.emoji} سفارش ${food.name}`,
+            prompt: `مشتری دقیقاً ${fracHtml(num, den, 'text-lg font-black text-emerald-700')} از این ${food.name} را می‌خواهد! روی تکه‌ها بزن و آماده کن:`,
+            shortLabel: `${num}/${den}`
+          };
+        }
+
+        if (kind === 'shape_read') {
+          const den = pick([3, 4, 5, 6, 8]);
+          const num = rand(1, den - 1);
+          const choices = buildUniqueFracChoices(num, den, false, 0);
+          return {
+            kind, type: 'mcq', food,
+            badge: `${food.emoji} تشخیص کسر`,
+            prompt: `قسمت رنگی این ${food.name} چه کسری را نشان می‌دهد؟`,
+            visualHtml: renderFoodUnit(den, num, food, 125, false),
+            options: choices.map((c) => ({ html: fracHtml(c.n, c.d), correct: c.correct, text: `${c.n}/${c.d}` })),
+            shortLabel: `${num}/${den}`
+          };
+        }
+
+        // ۲. عدد مخلوط با شکل (لمسی یا خواندن)
+        if (kind === 'mixed_tap') {
+          const w = pick([1, 2]);
+          const den = pick([2, 3, 4, 5, 6]);
+          const num = rand(1, den - 1);
+          return {
+            kind, type: 'tap_food', food, trays: w + 1, den, targetTotal: w * den + num,
+            badge: `${food.emoji} عدد مخلوط`,
+            prompt: `سفارش ویژه! دقیقاً ${mixedHtml(w, num, den, 'text-lg font-black text-blue-700')} از این ${food.name} را با لمس تکه‌ها آماده کن:`,
+            shortLabel: `${w} ${num}/${den}`
+          };
+        }
+
+        if (kind === 'mixed_read') {
+          const w = pick([1, 2]);
+          const den = pick([2, 3, 4, 5, 6]);
+          const num = rand(1, den - 1);
+          const choices = buildUniqueFracChoices(num, den, true, w);
+          let html = '<div class="flex flex-wrap items-center justify-center gap-2">';
+          for (let i = 0; i < w; i++) html += renderFoodUnit(den, den, food, 76, false);
+          html += renderFoodUnit(den, num, food, 76, false) + '</div>';
+          return {
+            kind, type: 'mcq', food,
+            badge: `${food.emoji} خواندن عدد مخلوط`,
+            prompt: `شکل زیر کدام عدد مخلوط را نشان می‌دهد؟`,
+            visualHtml: html,
+            options: choices.map((c) => ({ html: mixedHtml(c.w, c.n, c.d), correct: c.correct, text: `${c.w} ${c.n}/${c.d}` })),
+            shortLabel: `${w} ${num}/${den}`
+          };
+        }
+
+        // ۳. محور اعداد (لمسی و خواندنی)
+        if (kind === 'nl_tap') {
+          const maxW = pick([1, 2]);
+          const den = maxW === 1 ? pick([3, 4, 5, 6]) : pick([2, 3, 4]);
+          const step = rand(1, maxW * den - 1);
+          const w = Math.floor(step / den), rem = step % den;
+          const label = rem === 0 ? `<span class="text-xl font-black text-blue-700">${toFa(w)}</span>` : mixedHtml(w, rem, den, 'text-lg font-black text-blue-700');
+          return {
+            kind, type: 'tap_nl', maxW, den, targetStep: step,
+            badge: '📏 محور اعداد',
+            prompt: `نقطه ${label} را روی محور اعداد لمس کن و ثبت بزن:`,
+            shortLabel: rem === 0 ? `${w}` : (w ? `${w} ${rem}/${den}` : `${rem}/${den}`)
+          };
+        }
+
+        if (kind === 'nl_read') {
+          const maxW = pick([1, 2]);
+          const den = maxW === 1 ? pick([3, 4, 5, 6]) : pick([2, 3, 4]);
+          let step = rand(1, maxW * den - 1);
+          if (step % den === 0) step = Math.max(1, step - 1);
+          const w = Math.floor(step / den), rem = step % den;
+          const choices = buildUniqueFracChoices(rem, den, w > 0, w);
+          return {
+            kind, type: 'mcq',
+            badge: '📏 خواندن محور اعداد',
+            prompt: `فلش قرمز روی محور اعداد کدام کسر یا عدد مخلوط است؟`,
+            visualHtml: renderNumberLineSVG(maxW, den, step, false),
+            options: choices.map((c) => ({ html: mixedHtml(c.w, c.n, c.d), correct: c.correct, text: `${c.w ? c.w + ' ' : ''}${c.n}/${c.d}` })),
+            shortLabel: `${w ? w + ' ' : ''}${rem}/${den}`
+          };
+        }
+
+        // ۴. کسر مساوی و ساده کردن مبتدی
+        if (kind === 'equiv_or_simp') {
+          const basePairs = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5]];
+          const [bn, bd] = pick(basePairs);
+          const mult = pick([2, 3]);
+          const isSimplify = Math.random() < 0.45;
+          const n1 = isSimplify ? bn * mult : bn;
+          const d1 = isSimplify ? bd * mult : bd;
+          const n2 = isSimplify ? bn : bn * mult;
+          const d2 = isSimplify ? bd : bd * mult;
+          const fBar = pick(FOODS.filter((f) => f.shape === 'bar'));
+          return {
+            kind, type: 'frac_input', singleNumOnly: true, fixedDen: d2, ansN: n2, ansD: d2,
+            badge: isSimplify ? '✂️ ساده کردن کسر' : '✨ کسر مساوی',
+            prompt: isSimplify ? `کسر زیر را ساده کن (صورت کسر دوم را بنویس):` : `کسر مساوی زیر را کامل کن:`,
+            visualHtml: `
+              <div class="space-y-3 flex flex-col items-center">
+                ${renderBarFoodSVG(d1, n1, fBar, 210, 40, false)}
+                <div class="math-ltr text-2xl font-black text-slate-900">
+                  ${fracHtml(n1, d1, 'text-2xl font-black text-blue-700')}
+                  <span>=</span>
+                  <span class="frac-box text-2xl font-black text-emerald-700">
+                    <span id="eq-missing-num" class="frac-num text-rose-600">؟</span>
+                    <span class="frac-den">${toFa(d2)}</span>
+                  </span>
+                </div>
+              </div>`,
+            shortLabel: `${n1}/${d1}=${n2}/${d2}`
+          };
+        }
+
+        // ۵. مقایسه کسرها (mentalOnly = true فقط هم‌مخرج یا هم‌صورت؛ false شامل نامساوی برای تمرین و آزمون)
+        if (kind === 'compare_mental' || kind === 'compare_any') {
+          let n1, d1, n2, d2;
+          if (kind === 'compare_mental') {
+            if (Math.random() < 0.55) {
+              // هم‌مخرج
+              d1 = d2 = pick([4, 5, 6, 7, 8, 9]);
+              n1 = rand(1, d1 - 1);
+              n2 = rand(1, d1 - 1);
+            } else {
+              // هم‌صورت
+              n1 = n2 = rand(1, 4);
+              d1 = rand(n1 + 1, 9);
+              d2 = rand(n1 + 1, 9);
+            }
+          } else {
+            // مقایسه عمومی (ممکن است نامساوی باشد — مناسب آزمون و تمرین بی‌نهایت)
+            const pairs = [[1, 2, 3, 4], [2, 3, 5, 6], [1, 3, 2, 5], [3, 4, 5, 8], [2, 4, 1, 2], [3, 6, 2, 4], [2, 3, 3, 4]];
+            [n1, d1, n2, d2] = pick(pairs);
+            if (Math.random() < 0.5) { [n1, d1, n2, d2] = [n2, d2, n1, d1]; }
+          }
+          const leftVal = n1 * d2, rightVal = n2 * d1;
+          const correctSym = leftVal > rightVal ? '>' : leftVal < rightVal ? '<' : '=';
+          return {
+            kind, type: 'compare', n1, d1, n2, d2, correctSym,
+            badge: '⚖️ مقایسه کسرها',
+            prompt: 'علامت مناسب (< ، = یا >) را بین دو کسر قرار بده:',
+            visualHtml: `
+              <div class="math-ltr text-3xl font-black text-slate-900 my-2">
+                ${fracHtml(n1, d1, 'text-3xl font-black text-blue-700')}
+                <span class="w-11 h-11 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-400 flex items-center justify-center text-slate-500">؟</span>
+                ${fracHtml(n2, d2, 'text-3xl font-black text-emerald-700')}
+              </div>`,
+            shortLabel: `${n1}/${d1} ${correctSym} ${n2}/${d2}`
+          };
+        }
+
+        // ۶. جمع و تفریق هم‌مخرج
+        if (kind === 'addsub_equal') {
+          const den = pick([4, 5, 6, 7, 8, 9]);
+          const isAdd = Math.random() < 0.55;
+          let n1, n2, ansN;
+          if (isAdd) {
+            n1 = rand(1, den - 2);
+            n2 = rand(1, den - n1);
+            ansN = n1 + n2;
+          } else {
+            n1 = rand(2, den);
+            n2 = rand(1, n1 - 1);
+            ansN = n1 - n2;
+          }
+          const op = isAdd ? '+' : '−';
+          return {
+            kind, type: 'frac_input', ansN, ansD: den,
+            badge: isAdd ? '➕ جمع هم‌مخرج' : '➖ تفریق هم‌مخرج',
+            prompt: `حاصل عبارت زیر را به صورت کسر وارد کن:`,
+            visualHtml: `
+              <div class="math-ltr text-3xl font-black text-slate-900">
+                ${fracHtml(n1, den, 'text-3xl font-black text-blue-700')}
+                <span class="text-amber-600">${op}</span>
+                ${fracHtml(n2, den, 'text-3xl font-black text-emerald-700')}
+                <span>=</span>
+                <span class="text-slate-400">؟</span>
+              </div>`,
+            shortLabel: `${n1}/${den}${op}${n2}/${den}=${ansN}/${den}`
+          };
+        }
+
+        // ۷. جمع و تفریق با مخرج نامساوی (فقط برای تمرین بی‌نهایت و آزمون رسمی!)
+        if (kind === 'addsub_unequal') {
+          const templates = [
+            { n1: 1, d1: 2, n2: 1, d2: 4, op: '+', an: 3, ad: 4, hint: 'کسر ۱/۲ مساوی ۲/۴ است.' },
+            { n1: 3, d1: 4, n2: 1, d2: 2, op: '−', an: 1, ad: 4, hint: 'کسر ۱/۲ مساوی ۲/۴ است.' },
+            { n1: 1, d1: 3, n2: 1, d2: 6, op: '+', an: 3, ad: 6, hint: 'کسر ۱/۳ مساوی ۲/۶ است.' },
+            { n1: 5, d1: 6, n2: 1, d2: 3, op: '−', an: 3, ad: 6, hint: 'کسر ۱/۳ مساوی ۲/۶ است.' },
+            { n1: 2, d1: 3, n2: 1, d2: 6, op: '+', an: 5, ad: 6, hint: 'کسر ۲/۳ مساوی ۴/۶ است.' },
+            { n1: 1, d1: 2, n2: 3, d2: 8, op: '+', an: 7, ad: 8, hint: 'کسر ۱/۲ مساوی ۴/۸ است.' },
+            { n1: 7, d1: 8, n2: 1, d2: 2, op: '−', an: 3, ad: 8, hint: 'کسر ۱/۲ مساوی ۴/۸ است.' },
+            { n1: 1, d1: 2, n2: 1, d2: 3, op: '+', an: 5, ad: 6, hint: 'مخرج مشترک ۲ و ۳ عدد ۶ است (۳/۶ + ۲/۶).' },
+            { n1: 1, d1: 2, n2: 1, d2: 3, op: '−', an: 1, ad: 6, hint: 'مخرج مشترک ۲ و ۳ عدد ۶ است (۳/۶ − ۲/۶).' },
+            { n1: 2, d1: 5, n2: 1, d2: 10, op: '+', an: 5, ad: 10, hint: 'کسر ۲/۵ مساوی ۴/۱۰ است.' }
+          ];
+          const t = pick(templates);
+          return {
+            kind, type: 'frac_input', ansN: t.an, ansD: t.ad, hint: t.hint,
+            badge: '📝 مخرج نامساوی',
+            prompt: `ابتدا مخرج‌ها را مساوی کن و حاصل را بنویس (روی کاغذ هم می‌توانی حل کنی):`,
+            visualHtml: `
+              <div class="math-ltr text-3xl font-black text-slate-900">
+                ${fracHtml(t.n1, t.d1, 'text-3xl font-black text-blue-700')}
+                <span class="text-amber-600">${t.op}</span>
+                ${fracHtml(t.n2, t.d2, 'text-3xl font-black text-emerald-700')}
+                <span>=</span>
+                <span class="text-slate-400">؟</span>
+              </div>`,
+            shortLabel: `${t.n1}/${t.d1}${t.op}${t.n2}/${t.d2}=${t.an}/${t.ad}`
+          };
+        }
+
+        // ۸. ضرب عدد یک‌رقمی در کسر
+        const w = rand(2, 4);
+        const den = pick([5, 6, 7, 8, 9]);
+        const num = rand(1, 2);
+        let miniHtml = '<div class="flex items-center justify-center gap-1.5 flex-wrap">';
+        for (let i = 0; i < w; i++) miniHtml += renderCircularFoodSVG(den, num, pick(FOODS.filter((f) => f.shape === 'circle')), 54, false);
+        miniHtml += '</div>';
+        return {
+          kind: 'whole_mul', type: 'frac_input', ansN: w * num, ansD: den,
+          badge: '✖️ سفارش گروهی',
+          prompt: `${toFa(w)} دوست آمده‌اند و هر کدام ${fracHtml(num, den, 'text-base font-black text-emerald-700')} می‌خواهند؛ کل سفارش چقدر است؟`,
+          visualHtml: `
+            <div class="space-y-2 flex flex-col items-center">
+              ${miniHtml}
+              <div class="math-ltr text-2xl font-black text-slate-900">
+                <span class="text-purple-700">${toFa(w)}</span>
+                <span class="text-amber-600">×</span>
+                ${fracHtml(num, den, 'text-2xl font-black text-blue-700')}
+                <span>=</span>
+                <span class="text-slate-400">؟</span>
+              </div>
+            </div>`,
+          shortLabel: `${w}×${num}/${den}=${w * num}/${den}`
+        };
+      }
+
+      /* =====================================================================
+         ۴. تعریف ۷ مرحله داستانی (بدون هیچ سوال نیازمند کاغذ!)
+         ===================================================================== */
+      const STORY_STAGES = [
+        { id: 1, icon: '🍕', title: 'ایستگاه مفهوم کسر', desc: 'پیتزا، هندوانه و شکلات', coins: 12, qCount: 5, kinds: ['shape_tap', 'shape_read'] },
+        { id: 2, icon: '🎂', title: 'سینی عدد مخلوط', desc: 'کیک، باقلوا و عدد مخلوط', coins: 15, qCount: 5, kinds: ['mixed_tap', 'mixed_read'] },
+        { id: 3, icon: '📏', title: 'ایستگاه محور اعداد', desc: 'نمایش کسر و مخلوط روی محور', coins: 18, qCount: 5, kinds: ['nl_tap', 'nl_read'] },
+        { id: 4, icon: '🍫', title: 'برش جادویی (مساوی و ساده)', desc: 'کسر مساوی و ساده کردن مبتدی', coins: 20, qCount: 5, kinds: ['equiv_or_simp'] },
+        { id: 5, icon: '⚖️', title: 'ترازوی مقایسه سریع', desc: 'مقایسه ذهنی هم‌صورت و هم‌مخرج', coins: 20, qCount: 6, kinds: ['compare_mental'] },
+        { id: 6, icon: '🧇', title: 'سینی ترکیبی هم‌مخرج', desc: 'جمع و تفریق کسرهای هم‌مخرج', coins: 22, qCount: 6, kinds: ['addsub_equal'] },
+        { id: 7, icon: '👨‍🍳', title: 'چالش سرآشپز (ضرب در کسر)', desc: 'ضرب عدد یک‌رقمی در کسر', coins: 30, qCount: 6, kinds: ['whole_mul'] }
+      ];
+
+      const INF_TOPICS = [
+        { id: 'all', icon: '🌟', name: 'همه مباحث فصل دوم (ترکیبی)', kinds: ['shape_tap', 'shape_read', 'mixed_tap', 'mixed_read', 'nl_tap', 'nl_read', 'equiv_or_simp', 'compare_any', 'addsub_equal', 'addsub_unequal', 'whole_mul'] },
+        { id: 'shapes', icon: '🍕', name: 'مفهوم کسر و عدد مخلوط با شکل', kinds: ['shape_tap', 'shape_read', 'mixed_tap', 'mixed_read'] },
+        { id: 'nl', icon: '📏', name: 'محور اعداد (کسر و عدد مخلوط)', kinds: ['nl_tap', 'nl_read'] },
+        { id: 'equiv', icon: '✂️', name: 'کسر مساوی و ساده کردن (مبتدی)', kinds: ['equiv_or_simp'] },
+        { id: 'cmp', icon: '⚖️', name: 'مقایسه کسرها (ساده و پیشرفته)', kinds: ['compare_mental', 'compare_any'] },
+        { id: 'eq_as', icon: '➕', name: 'جمع و تفریق با مخرج مساوی', kinds: ['addsub_equal'] },
+        { id: 'uneq_as', icon: '📝', name: 'جمع و تفریق با مخرج نامساوی', kinds: ['addsub_unequal'] },
+        { id: 'mul', icon: '✖️', name: 'ضرب عدد یک‌رقمی در کسر', kinds: ['whole_mul'] }
+      ];
+
+      /* =====================================================================
+         ۵. ناوبری و رندر صفحه اصلی و منوها
+         ===================================================================== */
+      const VIEWS = ['home', 'story-map', 'inf-menu', 'play', 'result', 'duel-setup', 'duel-play', 'duel-winner', 'exam-intro', 'exam', 'exam-report'];
+      let currentView = 'home';
+
+      function showView(name) {
+        if (currentView === 'duel-play' && name !== 'duel-play') {
+          document.getElementById('view-duel-play').classList.remove('force-landscape');
+          clearInterval(duelTimer);
+        }
+        currentView = name;
+        document.getElementById('app').classList.toggle('wide-mode', name === 'duel-play');
+        VIEWS.forEach((v) => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name));
+        if (name === 'home') renderHome();
+        if (name === 'story-map') renderStoryMap();
+        if (name === 'inf-menu') renderInfMenu();
+      }
+
+      function renderHome() {
+        loadProfile();
+        document.getElementById('top-avatar').textContent = AVATAR_MAP[profile.equippedAvatar] || '👨‍🚀';
+        document.getElementById('top-name').textContent = profile.name || 'دانش‌آموز';
+        document.getElementById('top-level').textContent = `سطح ${toFa(profile.level || 1)}`;
+        const lg = getCurrentLeague();
+        document.getElementById('top-league').textContent = `${lg.icon} ${lg.name}`;
+        document.getElementById('top-coins').textContent = toFa(profile.coins || 0);
+        document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊';
+        document.getElementById('home-story-pill').textContent = `${toFa(profile.completedFractionStages.length)} از ۷ فتح شده`;
+      }
+
+      function renderStoryMap() {
+        const list = document.getElementById('story-list');
+        list.innerHTML = '';
+        const done = profile.completedFractionStages;
+        document.getElementById('map-done-badge').textContent = `${toFa(done.length)}/۷`;
+        const maxDone = done.length ? Math.max(...done) : 0;
+
+        STORY_STAGES.forEach((st) => {
+          const isDone = done.includes(st.id);
+          const isOpen = st.id === 1 || done.includes(st.id - 1) || st.id <= maxDone + 1;
+          const btn = document.createElement('button');
+          btn.className = `game-btn w-full text-right rounded-2xl p-3.5 border-2 flex items-center justify-between gap-3 ${
+            isDone ? 'bg-emerald-50 border-emerald-400' : isOpen ? 'bg-white border-blue-500 shadow-md' : 'bg-slate-100 border-slate-200 opacity-65'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-2xl shrink-0">${isOpen || isDone ? st.icon : '🔒'}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-black ${isDone ? 'text-emerald-700' : isOpen ? 'text-blue-700' : 'text-slate-500'}">مرحله ${toFa(st.id)}</div>
+                <div class="text-sm font-black text-slate-900 truncate">${st.title}</div>
+                <div class="text-[11px] font-bold text-slate-500">${st.desc}</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl text-[11px] font-black shrink-0 ${
+              isDone ? 'bg-emerald-500 text-white' : isOpen ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'
+            }">${isDone ? 'فتح شد ✅' : isOpen ? 'شروع ❮' : 'قفل 🔒'}</span>
+          `;
+          btn.onclick = () => {
+            if (!isOpen && !isDone) { SFX.bad(); return showToast(`اول مرحله ${toFa(st.id - 1)} را تمام کن! 🔒`); }
+            SFX.click();
+            startPlaySession('story', st);
+          };
+          list.appendChild(btn);
+        });
+      }
+
+      function renderInfMenu() {
+        const list = document.getElementById('inf-topics-list');
+        list.innerHTML = '';
+        INF_TOPICS.forEach((tp) => {
+          const btn = document.createElement('button');
+          btn.className = 'game-btn w-full text-right rounded-2xl p-3.5 bg-white border-2 border-slate-200 hover:border-blue-400 flex items-center justify-between gap-3';
+          btn.innerHTML = `
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-2xl">${tp.icon}</div>
+              <div class="text-sm font-black text-slate-900">${tp.name}</div>
+            </div>
+            <span class="text-blue-600 font-black">❮</span>
+          `;
+          btn.onclick = () => { SFX.click(); startPlaySession('infinite', tp); };
+          list.appendChild(btn);
+        });
+      }
+
+      /* =====================================================================
+         ۶. موتور گیم‌پلی (داستانی + تمرین بی‌نهایت)
+         ===================================================================== */
+      let play = null;
+
+      function startPlaySession(mode, config) {
+        play = {
+          mode, config,
+          qIdx: 0,
+          totalQ: mode === 'story' ? config.qCount : null,
+          hearts: 3,
+          correct: 0,
+          attempts: 0,
+          coins: 0,
+          xp: 0,
+          currentQ: null,
+          locked: false,
+          selectedSlices: [],
+          selectedStep: null,
+          inNum: '', inDen: '', activeSlot: 'num'
+        };
+        document.getElementById('play-title').textContent = mode === 'story' ? `مرحله ${toFa(config.id)}: ${config.title}` : `♾️ ${config.name}`;
+        document.getElementById('play-hearts').classList.toggle('hidden', mode !== 'story');
+        document.getElementById('play-progress-wrap').classList.toggle('hidden', mode !== 'story');
+        showView('play');
+        loadNextPlayQuestion();
+      }
+
+      function updatePlayHud() {
+        document.getElementById('play-coins').textContent = toFa(play.coins);
+        if (play.mode === 'story') {
+          document.getElementById('play-progress-txt').textContent = `سوال ${toFa(play.qIdx + 1)} از ${toFa(play.totalQ)}`;
+          document.getElementById('play-progress-bar').style.width = `${Math.round(((play.qIdx + 1) / play.totalQ) * 100)}%`;
+          document.getElementById('play-hearts').textContent = '❤️'.repeat(play.hearts) + '🖤'.repeat(Math.max(0, 3 - play.hearts));
+        } else {
+          document.getElementById('play-progress-txt').textContent = `پاسخ درست: ${toFa(play.correct)} • کل: ${toFa(play.attempts)}`;
+        }
+      }
+
+      function loadNextPlayQuestion() {
+        if (play.mode === 'story' && play.qIdx >= play.totalQ) return finishStoryStage(true);
+        const kind = pick(play.config.kinds);
+        const q = genQuestion(kind);
+        play.currentQ = q;
+        play.locked = false;
+        play.selectedSlices = [];
+        play.selectedStep = null;
+        play.inNum = '';
+        play.inDen = q.singleNumOnly ? String(q.fixedDen) : '';
+        play.activeSlot = 'num';
+
+        updatePlayHud();
+        document.getElementById('play-customer-badge').textContent = q.badge;
+        document.getElementById('play-prompt').innerHTML = q.prompt;
+        document.getElementById('play-feedback').classList.add('hidden');
+        const hintBtn = document.getElementById('btn-play-hint');
+        hintBtn.classList.toggle('hidden', !q.hint);
+        hintBtn.onclick = () => showToast(`💡 ${q.hint}`, 3400);
+
+        renderQuestionInto('play-visual', 'play-controls', q, play, handlePlayAnswer);
+      }
+
+      /* رندر عمومی انواع سوال (مشترک بین بازی و آزمون رسمی) */
+      function renderQuestionInto(visId, ctrlId, q, ctxObj, onSubmit) {
+        const vis = document.getElementById(visId);
+        const ctrl = document.getElementById(ctrlId);
+        vis.innerHTML = '';
+        ctrl.innerHTML = '';
+
+        // الف) لمس تکه‌های غذا
+        if (q.type === 'tap_food') {
+          const redraw = () => {
+            let html = '<div class="flex flex-wrap items-center justify-center gap-2.5">';
+            for (let t = 0; t < q.trays; t++) {
+              const filledIndices = ctxObj.selectedSlices.filter((s) => s.startsWith(`${t}_`)).map((s) => Number(s.split('_')[1]));
+              const sz = q.trays === 1 ? 132 : q.trays === 2 ? 104 : 84;
+              html += renderFoodUnit(q.den, filledIndices, q.food, sz, true, t);
+            }
+            html += `</div><div class="text-xs font-black text-teal-800 bg-teal-50 px-3 py-1 rounded-xl border border-teal-200">تکه‌های انتخاب‌شده: ${toFa(ctxObj.selectedSlices.length)}</div>`;
+            vis.innerHTML = html;
+            vis.querySelectorAll('.food-slice').forEach((g) => {
+              g.onclick = () => {
+                if (ctxObj.locked) return;
+                SFX.click();
+                const id = `${g.dataset.tray}_${g.dataset.slice}`;
+                const idx = ctxObj.selectedSlices.indexOf(id);
+                if (idx >= 0) ctxObj.selectedSlices.splice(idx, 1);
+                else ctxObj.selectedSlices.push(id);
+                redraw();
+              };
+            });
+          };
+          redraw();
+          ctrl.innerHTML = `<button id="${ctrlId}-go" class="game-btn w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-black text-base shadow-[0_4px_0_#065f46]">تحویل سفارش ✓</button>`;
+          document.getElementById(`${ctrlId}-go`).onclick = () => {
+            onSubmit(ctxObj.selectedSlices.length === q.targetTotal, `${ctxObj.selectedSlices.length}/${q.den}`);
+          };
+          return;
+        }
+
+        // ب) لمس نقطه روی محور اعداد
+        if (q.type === 'tap_nl') {
+          const redraw = () => {
+            vis.innerHTML = renderNumberLineSVG(q.maxW, q.den, null, true, ctxObj.selectedStep) +
+              `<div class="text-xs font-bold text-slate-500">روی دایره‌های آبی محور بزن تا نقطه درست انتخاب شود</div>`;
+            vis.querySelectorAll('.nl-point').forEach((c) => {
+              c.onclick = () => {
+                if (ctxObj.locked) return;
+                SFX.click();
+                ctxObj.selectedStep = Number(c.dataset.step);
+                redraw();
+              };
+            });
+          };
+          redraw();
+          ctrl.innerHTML = `<button id="${ctrlId}-go" class="game-btn w-full py-3.5 rounded-2xl bg-blue-600 text-white font-black text-base shadow-[0_4px_0_#1e40af]">ثبت نقطه روی محور ✓</button>`;
+          document.getElementById(`${ctrlId}-go`).onclick = () => {
+            if (ctxObj.selectedStep === null) return showToast('اول یک نقطه روی محور انتخاب کن!');
+            onSubmit(ctxObj.selectedStep === q.targetStep, `${ctxObj.selectedStep}/${q.den}`);
+          };
+          return;
+        }
+
+        // ج) چهارگزینه‌ای
+        if (q.type === 'mcq') {
+          vis.innerHTML = q.visualHtml;
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 gap-2.5';
+          q.options.forEach((opt) => {
+            const b = document.createElement('button');
+            b.className = 'game-btn py-3 rounded-2xl bg-white border-2 border-slate-300 hover:border-blue-500 text-slate-900 font-black flex items-center justify-center shadow-[0_3px_0_#cbd5e1]';
+            b.innerHTML = opt.html;
+            b.onclick = () => onSubmit(opt.correct, opt.text);
+            grid.appendChild(b);
+          });
+          ctrl.appendChild(grid);
+          return;
+        }
+
+        // د) مقایسه کسرها (< = >)
+        if (q.type === 'compare') {
+          vis.innerHTML = q.visualHtml;
+          ctrl.innerHTML = `
+            <div class="grid grid-cols-3 gap-2.5" dir="ltr">
+              <button data-sym=">" class="cmp-btn game-btn py-4 rounded-2xl bg-blue-600 text-white font-black text-2xl shadow-[0_4px_0_#1e40af]">&gt;</button>
+              <button data-sym="=" class="cmp-btn game-btn py-4 rounded-2xl bg-amber-500 text-slate-950 font-black text-2xl shadow-[0_4px_0_#b45309]">=</button>
+              <button data-sym="<" class="cmp-btn game-btn py-4 rounded-2xl bg-emerald-600 text-white font-black text-2xl shadow-[0_4px_0_#065f46]">&lt;</button>
+            </div>`;
+          ctrl.querySelectorAll('.cmp-btn').forEach((b) => {
+            b.onclick = () => onSubmit(b.dataset.sym === q.correctSym, b.dataset.sym);
+          });
+          return;
+        }
+
+        // هـ) ورود کسر با صفحه‌کلید اختصاصی (پذیرش کسر مساوی درست!)
+        if (q.type === 'frac_input') {
+          vis.innerHTML = q.visualHtml;
+          const updateBoxes = () => {
+            if (q.singleNumOnly) {
+              const el = document.getElementById('eq-missing-num');
+              if (el) el.textContent = ctxObj.inNum ? toFa(ctxObj.inNum) : '؟';
+            } else {
+              const bN = document.getElementById(`${ctrlId}-slot-num`);
+              const bD = document.getElementById(`${ctrlId}-slot-den`);
+              if (bN) {
+                bN.textContent = ctxObj.inNum ? toFa(ctxObj.inNum) : 'صورت';
+                bN.classList.toggle('slot-active', ctxObj.activeSlot === 'num');
+              }
+              if (bD) {
+                bD.textContent = ctxObj.inDen ? toFa(ctxObj.inDen) : 'مخرج';
+                bD.classList.toggle('slot-active', ctxObj.activeSlot === 'den');
+              }
+            }
+          };
+
+          const slotBar = q.singleNumOnly ? '' : `
+            <div class="flex items-center justify-center gap-3 mb-2">
+              <span class="text-xs font-extrabold text-slate-600">پاسخ تو:</span>
+              <div class="flex flex-col items-center w-24">
+                <button id="${ctrlId}-slot-num" type="button" class="w-full py-1 rounded-t-xl border-2 border-slate-300 bg-white text-base font-black text-blue-700">صورت</button>
+                <div class="w-full h-1 bg-slate-800 my-0.5 rounded"></div>
+                <button id="${ctrlId}-slot-den" type="button" class="w-full py-1 rounded-b-xl border-2 border-slate-300 bg-white text-base font-black text-emerald-700">مخرج</button>
+              </div>
+              <button id="${ctrlId}-switch" type="button" class="game-btn px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">⇅ رفتن به مخرج</button>
+            </div>`;
+
+          ctrl.innerHTML = `
+            ${slotBar}
+            <div class="grid grid-cols-3 gap-1.5" dir="ltr">
+              ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="num-key" data-d="${d}">${toFa(d)}</button>`).join('')}
+              <button class="num-key del-key" id="${ctrlId}-del">⌫</button>
+              <button class="num-key" data-d="0">۰</button>
+              <button class="num-key submit-key" id="${ctrlId}-ok">ثبت ✓</button>
+            </div>`;
+
+          if (!q.singleNumOnly) {
+            document.getElementById(`${ctrlId}-slot-num`).onclick = () => { ctxObj.activeSlot = 'num'; updateBoxes(); };
+            document.getElementById(`${ctrlId}-slot-den`).onclick = () => { ctxObj.activeSlot = 'den'; updateBoxes(); };
+            document.getElementById(`${ctrlId}-switch`).onclick = () => {
+              ctxObj.activeSlot = ctxObj.activeSlot === 'num' ? 'den' : 'num';
+              updateBoxes();
+            };
+          }
+
+          ctrl.querySelectorAll('.num-key[data-d]').forEach((b) => {
+            b.onclick = () => {
+              if (ctxObj.locked) return;
+              SFX.click();
+              const d = b.dataset.d;
+              if (q.singleNumOnly || ctxObj.activeSlot === 'num') {
+                if (ctxObj.inNum.length < 2) ctxObj.inNum += d;
+              } else {
+                if (ctxObj.inDen.length < 2) ctxObj.inDen += d;
+              }
+              updateBoxes();
+            };
+          });
+
+          document.getElementById(`${ctrlId}-del`).onclick = () => {
+            if (ctxObj.locked) return;
+            SFX.click();
+            if (q.singleNumOnly || ctxObj.activeSlot === 'num') ctxObj.inNum = ctxObj.inNum.slice(0, -1);
+            else ctxObj.inDen = ctxObj.inDen.slice(0, -1);
+            updateBoxes();
+          };
+
+          document.getElementById(`${ctrlId}-ok`).onclick = () => {
+            const un = Number(ctxObj.inNum), ud = q.singleNumOnly ? q.fixedDen : Number(ctxObj.inDen);
+            if (!un || !ud) return showToast('هم صورت و هم مخرج را وارد کن!');
+            const isCorrect = (un * q.ansD) === (q.ansN * ud);
+            onSubmit(isCorrect, `${un}/${ud}`);
+          };
+          updateBoxes();
+        }
+      }
+
+      function handlePlayAnswer(isCorrect) {
+        if (play.locked) return;
+        play.locked = true;
+        play.attempts++;
+        const fb = document.getElementById('play-feedback');
+        fb.classList.remove('hidden');
+
+        if (isCorrect) {
+          SFX.ok();
+          play.correct++;
+          const cGain = play.mode === 'story' ? 3 : 2;
+          const xGain = play.mode === 'story' ? 12 : 8;
+          play.coins += cGain;
+          play.xp += xGain;
+          if (play.mode === 'infinite') addRewards(cGain, xGain);
+          fb.className = 'rounded-2xl p-2.5 text-center text-xs font-black bg-emerald-100 border border-emerald-300 text-emerald-800 pop-in';
+          fb.textContent = `🎉 آفرین دقیق بود! (+${toFa(cGain)} 🪙  +${toFa(xGain)} XP)`;
+          play.qIdx++;
+          updatePlayHud();
+          setTimeout(loadNextPlayQuestion, 900);
+        } else {
+          SFX.bad();
+          document.getElementById('play-card').classList.add('shake-hit');
+          setTimeout(() => document.getElementById('play-card').classList.remove('shake-hit'), 380);
+          fb.className = 'rounded-2xl p-2.5 text-center text-xs font-black bg-rose-100 border border-rose-300 text-rose-800';
+          fb.textContent = `❌ اشتباه شد! جواب درست: ${toFa(play.currentQ.shortLabel)}`;
+          if (play.mode === 'story') {
+            play.hearts = Math.max(0, play.hearts - 1);
+            updatePlayHud();
+            if (play.hearts <= 0) {
+              setTimeout(() => finishStoryStage(false), 1100);
+              return;
+            }
+          }
+          setTimeout(loadNextPlayQuestion, 1450);
+        }
+      }
+
+      function finishStoryStage(won) {
+        const st = play.config;
+        const acc = play.attempts ? Math.round((play.correct / play.attempts) * 100) : 100;
+        let bonusCoins = 0, bonusXp = 0, unlockedChef = false;
+
+        if (won) {
+          SFX.win();
+          const firstClear = !profile.completedFractionStages.includes(st.id);
+          bonusCoins = firstClear ? st.coins : 5;
+          bonusXp = firstClear ? 35 : 15;
+          if (firstClear) profile.completedFractionStages.push(st.id);
+          if (profile.completedFractionStages.length >= 7 && !profile.ownedAvatars.includes('fraction_chef')) {
+            profile.ownedAvatars.push('fraction_chef');
+            unlockedChef = true;
+          }
+        }
+        const totC = play.coins + bonusCoins;
+        const totX = play.xp + bonusXp;
+        addRewards(totC, totX);
+
+        document.getElementById('res-emoji').textContent = won ? '🏆' : '🍽️';
+        document.getElementById('res-title').textContent = won ? `مرحله ${toFa(st.id)} فتح شد!` : 'سفارش‌ها ناتمام ماند!';
+        document.getElementById('res-sub').textContent = won ? `آفرین ${profile.name}! ایستگاه «${st.title}» را عالی گذراندی.` : 'نگران نباش، یک بار دیگر تلاش کن!';
+        document.getElementById('res-acc').textContent = `${toFa(acc)}٪`;
+        document.getElementById('res-coins').textContent = `+${toFa(totC)} 🪙`;
+        document.getElementById('res-xp').textContent = `+${toFa(totX)}`;
+        document.getElementById('res-unlock-banner').classList.toggle('hidden', !unlockedChef);
+
+        const nextBtn = document.getElementById('btn-res-next');
+        const hasNext = won && st.id < STORY_STAGES.length;
+        nextBtn.classList.toggle('hidden', !hasNext);
+        if (hasNext) {
+          nextBtn.textContent = `مرحله بعد: ${STORY_STAGES[st.id].title} ➡️`;
+          nextBtn.onclick = () => { SFX.click(); startPlaySession('story', STORY_STAGES[st.id]); };
+        }
+        showView('result');
+      }
+
+      /* =====================================================================
+         ۷. دوئل دو نفره زمان‌دار (هر بازیکن مستقل — ۶۰ یا ۹۰ ثانیه)
+         ===================================================================== */
+      let duelSecCfg = 60;
+      let duelState = null;
+      let duelTimer = null;
+
+      function genFastDuelQ() {
+        // فقط سوالات سریع و شکل‌محور/ذهنی (بدون کاغذ)
+        const mode = pick(['shape_read', 'mixed_read', 'nl_read', 'compare_mental', 'addsub_equal_mcq', 'whole_mul_mcq']);
+        if (mode === 'shape_read' || mode === 'mixed_read' || mode === 'nl_read') {
+          const q = genQuestion(mode);
+          return { vis: q.visualHtml, opts: q.options };
+        }
+        if (mode === 'compare_mental') {
+          const q = genQuestion('compare_mental');
+          return {
+            vis: q.visualHtml,
+            opts: ['>', '=', '<'].map((s) => ({ html: `<span class="text-xl font-black">${s}</span>`, correct: s === q.correctSym }))
+          };
+        }
+        if (mode === 'addsub_equal_mcq') {
+          const q = genQuestion('addsub_equal');
+          const choices = buildUniqueFracChoices(q.ansN, q.ansD, false, 0);
+          return {
+            vis: q.visualHtml,
+            opts: choices.map((c) => ({ html: fracHtml(c.n, c.d, 'text-lg font-black'), correct: c.correct }))
+          };
+        }
+        const q = genQuestion('whole_mul');
+        const choices = buildUniqueFracChoices(q.ansN, q.ansD, false, 0);
+        return {
+          vis: q.visualHtml,
+          opts: choices.map((c) => ({ html: fracHtml(c.n, c.d, 'text-lg font-black'), correct: c.correct }))
+        };
+      }
+
+      function renderDuelPlayer(pNum) {
+        const q = genFastDuelQ();
+        const qEl = document.getElementById(`duel-q-p${pNum}`);
+        const oEl = document.getElementById(`duel-opts-p${pNum}`);
+        qEl.innerHTML = `<div class="scale-90 origin-center">${q.vis}</div>`;
+        oEl.innerHTML = '';
+        q.opts.forEach((opt) => {
+          const b = document.createElement('button');
+          b.className = `game-btn py-2.5 rounded-xl bg-white border-2 ${pNum === 1 ? 'border-blue-300' : 'border-rose-300'} font-black text-slate-900 flex items-center justify-center`;
+          b.innerHTML = opt.html;
+          b.onclick = () => {
+            if (!duelState || duelState.timeLeft <= 0) return;
+            if (opt.correct) {
+              SFX.ok();
+              if (pNum === 1) duelState.s1++; else duelState.s2++;
+              document.getElementById(`duel-score-p${pNum}`).textContent = toFa(pNum === 1 ? duelState.s1 : duelState.s2);
+              renderDuelPlayer(pNum);
+            } else {
+              SFX.bad();
+              const pan = document.getElementById(`duel-panel-p${pNum}`);
+              pan.classList.add('shake-hit');
+              setTimeout(() => pan.classList.remove('shake-hit'), 320);
+              renderDuelPlayer(pNum);
+            }
+          };
+          oEl.appendChild(b);
+        });
+      }
+
+      function startTimedDuel() {
+        const p1 = document.getElementById('duel-p1-name').value.trim() || 'بازیکن ۱';
+        const p2 = document.getElementById('duel-p2-name').value.trim() || 'بازیکن ۲';
+        duelState = { p1, p2, s1: 0, s2: 0, timeLeft: duelSecCfg };
+        document.getElementById('duel-label-p1').textContent = p1;
+        document.getElementById('duel-label-p2').textContent = p2;
+        document.getElementById('duel-score-p1').textContent = '۰';
+        document.getElementById('duel-score-p2').textContent = '۰';
+        document.getElementById('duel-timer-txt').textContent = `${toFa(duelSecCfg)} ث`;
+        showView('duel-play');
+        renderDuelPlayer(1);
+        renderDuelPlayer(2);
+
+        clearInterval(duelTimer);
+        duelTimer = setInterval(() => {
+          duelState.timeLeft--;
+          document.getElementById('duel-timer-txt').textContent = `${toFa(Math.max(0, duelState.timeLeft))} ث`;
+          if (duelState.timeLeft <= 0) {
+            clearInterval(duelTimer);
+            SFX.win();
+            const title = duelState.s1 > duelState.s2
+              ? `${duelState.p1} برنده شد! 🏆`
+              : duelState.s2 > duelState.s1
+              ? `${duelState.p2} برنده شد! 🏆`
+              : 'مسابقه مساوی شد! 🤝';
+            document.getElementById('duel-winner-title').textContent = title;
+            document.getElementById('duel-winner-score').textContent = `${duelState.p1}: ${toFa(duelState.s1)} امتیاز  —  ${duelState.p2}: ${toFa(duelState.s2)} امتیاز`;
+            showView('duel-winner');
+          }
+        }, 1000);
+      }
+
+      /* =====================================================================
+         ۸. آزمون رسمی ۱۲ سوالی + کارنامه + ارسال در ایتا + MG4
+         ===================================================================== */
+      let exam = null;
+      let examTimer = null;
+
+      function startOfficialExam() {
+        const blueprint = [
+          'shape_read', 'shape_tap', 'mixed_read', 'nl_read', 'nl_tap',
+          'equiv_or_simp', 'compare_mental', 'compare_any',
+          'addsub_equal', 'addsub_unequal', 'addsub_unequal', 'whole_mul'
+        ];
+        const questions = shuffle(blueprint.map((k) => genQuestion(k)));
+        exam = {
+          questions, idx: 0, correct: 0, wr: [], sl: [],
+          startTime: Date.now(), qStart: Date.now(),
+          locked: false, selectedSlices: [], selectedStep: null, inNum: '', inDen: '', activeSlot: 'num'
+        };
+        showView('exam');
+        renderExamQ();
+        clearInterval(examTimer);
+        examTimer = setInterval(() => {
+          if (!exam || currentView !== 'exam') return clearInterval(examTimer);
+          const s = Math.floor((Date.now() - exam.startTime) / 1000);
+          document.getElementById('exam-timer').textContent = toFa(`${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`);
+        }, 500);
+      }
+
+      function renderExamQ() {
+        const q = exam.questions[exam.idx];
+        exam.qStart = Date.now();
+        exam.locked = false;
+        exam.selectedSlices = [];
+        exam.selectedStep = null;
+        exam.inNum = '';
+        exam.inDen = q.singleNumOnly ? String(q.fixedDen) : '';
+        exam.activeSlot = 'num';
+
+        document.getElementById('exam-prog-label').textContent = `سوال ${toFa(exam.idx + 1)} از ۱۲`;
+        document.getElementById('exam-prog-bar').style.width = `${Math.round(((exam.idx + 1) / 12) * 100)}%`;
+        document.getElementById('exam-prompt').innerHTML = q.prompt;
+
+        renderQuestionInto('exam-visual', 'exam-controls', q, exam, (isCorrect, userTxt) => {
+          if (exam.locked) return;
+          exam.locked = true;
+          SFX.click();
+          const sec = (Date.now() - exam.qStart) / 1000;
+          if (isCorrect) {
+            exam.correct++;
+            if (sec > 18) exam.sl.push(q.shortLabel);
+          } else {
+            exam.wr.push(`${q.shortLabel}(پاسخ:${userTxt})`);
+          }
+          exam.idx++;
+          if (exam.idx >= exam.questions.length) finishExam();
+          else renderExamQ();
+        });
+      }
+
+      function finishExam() {
+        clearInterval(examTimer);
+        SFX.win();
+        const totalSec = Math.max(1, Math.round((Date.now() - exam.startTime) / 1000));
+        const pct = Math.round((exam.correct / 12) * 100);
+        const score20 = Math.round((exam.correct / 12) * 20 * 10) / 10;
+        const dt = nowDateTimeStr();
+
+        addRewards(15, 45);
+        document.getElementById('rep-title').textContent = `کارنامه ${profile.name || 'دانش‌آموز'}`;
+        document.getElementById('rep-datetime').textContent = `📅 ${toFa(dt)}`;
+        document.getElementById('rep-score').textContent = toFa(score20);
+        document.getElementById('rep-pct').textContent = `${toFa(pct)}٪`;
+        document.getElementById('rep-time').textContent = `${toFa(totalSec)} ث`;
+
+        const wBox = document.getElementById('rep-wrongs');
+        wBox.innerHTML = exam.wr.length === 0
+          ? '<span class="text-emerald-700 font-extrabold">🌟 عالی! بدون هیچ اشتباهی!</span>'
+          : exam.wr.map((w) => `<span class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold" dir="ltr">${toFa(w)}</span>`).join('');
+
+        const payload = {
+          v: 2,
+          n: `${profile.name || 'دانش‌آموز'} (کسرها)`,
+          sc: exam.correct,
+          tot: 12,
+          pct,
+          sec: totalSec,
+          dt,
+          wr: exam.wr,
+          sl: exam.sl
+        };
+        const code = encodeOfficialReport(payload);
+        document.getElementById('rep-code').value = code;
+
+        const qr = document.getElementById('rep-qrcode');
+        qr.innerHTML = '';
+        try {
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(qr, { text: code, width: 156, height: 156, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+          }
+        } catch (e) {}
+
+        showView('exam-report');
+      }
+
+      /* =====================================================================
+         ۹. اتصال رویدادها و شروع
+         ===================================================================== */
+      document.getElementById('btn-mute').onclick = () => {
+        SFX.muted = !SFX.muted;
+        profile.muted = SFX.muted;
+        saveProfile();
+        document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊';
+      };
+
+      document.getElementById('card-story').onclick = () => { SFX.click(); showView('story-map'); };
+      document.getElementById('card-infinite').onclick = () => { SFX.click(); showView('inf-menu'); };
+      document.getElementById('card-duel').onclick = () => { SFX.click(); showView('duel-setup'); };
+      document.getElementById('card-exam').onclick = () => {
+        SFX.click();
+        document.getElementById('exam-intro-name').textContent = profile.name || 'دانش‌آموز';
+        showView('exam-intro');
+      };
+
+      document.getElementById('btn-back-map').onclick = () => { SFX.click(); showView('home'); };
+      document.getElementById('btn-back-inf-menu').onclick = () => { SFX.click(); showView('home'); };
+      document.getElementById('btn-back-duel-setup').onclick = () => { SFX.click(); showView('home'); };
+      document.getElementById('btn-back-exam-intro').onclick = () => { SFX.click(); showView('home'); };
+
+      document.getElementById('btn-quit-play').onclick = () => {
+        SFX.click();
+        showView(play && play.mode === 'story' ? 'story-map' : 'inf-menu');
+      };
+      document.getElementById('btn-res-retry').onclick = () => { SFX.click(); startPlaySession('story', play.config); };
+      document.getElementById('btn-res-map').onclick = () => { SFX.click(); showView('story-map'); };
+
+      document.querySelectorAll('.duel-sec-btn').forEach((b) => {
+        b.onclick = () => {
+          SFX.click();
+          duelSecCfg = Number(b.dataset.sec);
+          document.querySelectorAll('.duel-sec-btn').forEach((x) => {
+            const act = Number(x.dataset.sec) === duelSecCfg;
+            x.className = act
+              ? 'duel-sec-btn game-btn py-2.5 rounded-xl border-2 border-purple-500 bg-purple-100 text-purple-900 text-xs font-black'
+              : 'duel-sec-btn game-btn py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold';
+          });
+        };
+      });
+      document.getElementById('btn-start-duel').onclick = () => { SFX.click(); startTimedDuel(); };
+      document.getElementById('btn-quit-duel').onclick = () => { SFX.click(); clearInterval(duelTimer); showView('home'); };
+      document.getElementById('btn-duel-rematch').onclick = () => { SFX.click(); startTimedDuel(); };
+      document.getElementById('btn-duel-home').onclick = () => { SFX.click(); showView('home'); };
+      document.getElementById('btn-duel-rotate').onclick = () => {
+        SFX.click();
+        document.getElementById('view-duel-play').classList.toggle('force-landscape');
+      };
+
+      document.getElementById('btn-begin-exam').onclick = () => { SFX.click(); startOfficialExam(); };
+      document.getElementById('btn-quit-exam').onclick = () => { SFX.click(); clearInterval(examTimer); showView('home'); };
+      document.getElementById('btn-exam-retake').onclick = () => { SFX.click(); showView('exam-intro'); };
+      document.getElementById('btn-exam-home').onclick = () => { SFX.click(); showView('home'); };
+
+      document.getElementById('btn-copy-code').onclick = () => {
+        const ta = document.getElementById('rep-code');
+        ta.focus(); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        SFX.ok();
+        showToast('✅ کد کارنامه کپی شد!');
+      };
+
+      document.getElementById('btn-share-eitaa').onclick = async () => {
+        const code = document.getElementById('rep-code').value;
+        const txt = `📊 کارنامه آزمون فصل کسرها (ریاضی چهارم)\n👤 دانش‌آموز: ${profile.name || 'دانش‌آموز'}\n⭐ نمره: ${document.getElementById('rep-score').textContent} از ۲۰\n🔑 کد کارنامه معلم:\n${code}`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'کارنامه فصل کسرها', text: txt });
+            SFX.ok();
+            return;
+          } catch (e) {}
+        }
+        const ta = document.getElementById('rep-code');
+        ta.focus(); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        SFX.ok();
+        showToast('✅ کد کارنامه کپی شد! حالا وارد ایتا شو و برای معلم بفرست.');
+      };
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      }
+
+      loadProfile();
+      showView('home');
+    })();
+  </script>
+</body>
+</html>
